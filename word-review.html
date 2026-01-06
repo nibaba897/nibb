@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>小学生单词月度滚动复习（带发音+听写+进度统计）</title>
+    <style>
+        /* 整体样式：简洁护眼，适合小学生 */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: "微软雅黑", Arial, sans-serif;
+        }
+        body {
+            background-color: #f5f7fa;
+            padding: 20px;
+        }
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #333;
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 24px;
+        }
+        .week-tip {
+            background-color: #e8f4f8;
+            padding: 10px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+            color: #2d7d9a;
+            font-size: 16px;
+        }
+        /* 进度统计样式 */
+        .progress-section {
+            background-color: #f0f8fb;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+        .progress-title {
+            font-size: 18px;
+            color: #2d7d9a;
+            margin-bottom: 10px;
+            font-weight: bold;
+        }
+        .progress-bar {
+            height: 20px;
+            background-color: #eee;
+            border-radius: 10px;
+            margin-bottom: 10px;
+            overflow: hidden;
+        }
+        .progress-fill {
+            height: 100%;
+            background-color: #4299e1;
+            border-radius: 10px;
+            transition: width 0.3s ease;
+        }
+        .progress-stats {
+            display: flex;
+            justify-content: space-between;
+            font-size: 14px;
+            color: #666;
+        }
+        /* 单词卡片样式 */
+        .word-card {
+            border: 1px solid #eee;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+        .word-card h3 {
+            color: #444;
+            margin-bottom: 10px;
+            font-size: 18px;
+        }
+        .word-card .phonetic {
+            color: #999;
+            margin-bottom: 10px;
+            font-style: italic;
+        }
+        .word-card .tip {
+            color: #666;
+            font-size: 14px;
+            margin-bottom: 15px;
+        }
+        /* 功能按钮组 */
+        .func-btns {
+            margin-bottom: 15px;
+        }
+        .func-btn {
+            padding: 8px 15px;
+            background-color: #9f7aea;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+            margin-right: 10px;
+            margin-bottom: 10px;
+        }
+        .func-btn:hover {
+            background-color: #805ad5;
+        }
+        /* 输入和按钮样式 */
+        input {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            margin-bottom: 10px;
+            font-size: 16px;
+        }
+        .action-btns {
+            margin-bottom: 10px;
+        }
+        button {
+            padding: 10px 20px;
+            background-color: #4299e1;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            margin-right: 10px;
+        }
+        button:hover {
+            background-color: #3182ce;
+        }
+        .btn-wrong {
+            background-color: #e53e3e;
+        }
+        .btn-wrong:hover {
+            background-color: #c53030;
+        }
+        /* 结果提示 */
+        .result {
+            margin-top: 10px;
+            font-size: 16px;
+            font-weight: bold;
+        }
+        .correct {
+            color: #48bb78;
+        }
+        .incorrect {
+            color: #e53e3e;
+        }
+        /* 错词本样式 */
+        .wrong-list {
+            margin-top: 30px;
+        }
+        .wrong-list h2 {
+            color: #333;
+            margin-bottom: 15px;
+            font-size: 20px;
+        }
+        .wrong-word {
+            padding: 10px;
+            background-color: #fef7fb;
+            border-left: 3px solid #e53e3e;
+            margin-bottom: 8px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>小学生单词月度滚动复习（30天重复计划）</h1>
+        <!-- 本周复习提示 -->
+        <div class="week-tip" id="weekTip">
+            🌟 今日复习：第1周（Unit1+2）新单词 + 前0天错词
+        </div>
+
+        <!-- 进度统计区域 -->
+        <div class="progress-section">
+            <div class="progress-title">📊 学习进度统计</div>
+            <div class="progress-bar">
+                <div class="progress-fill" id="progressFill" style="width: 0%"></div>
+            </div>
+            <div class="progress-stats">
+                <div>已答题数：<span id="totalAnswer">0</span></div>
+                <div>正确率：<span id="correctRate">0</span>%</div>
+                <div>已掌握单词：<span id="masteredWords">0</span>/<span id="totalWords">0</span></div>
+            </div>
+        </div>
+
+        <!-- 单词卡片区域 -->
+        <div class="word-card" id="wordCard">
+            <h3 id="wordText">hospital</h3>
+            <div class="phonetic" id="phoneticText">/ˈhɒspɪtl/</div>
+            <div class="tip" id="tipText">知识点：问路句型中常用，例：Where is the hospital?</div>
+            
+            <!-- 功能按钮：发音/听写 -->
+            <div class="func-btns">
+                <button class="func-btn" onclick="playPronunciation()">🔊 播放单词发音</button>
+                <button class="func-btn" onclick="startDictation()">📝 开始单词听写</button>
+            </div>
+
+            <input type="text" id="answerInput" placeholder="请输入单词的中文释义（比如：医院）">
+            <div class="action-btns">
+                <button onclick="checkAnswer()">核对答案</button>
+                <button class="btn-wrong" onclick="addWrongWord()">标记为错词</button>
+            </div>
+            <div class="result" id="resultText"></div>
+        </div>
+
+        <!-- 错词本区域 -->
+        <div class="wrong-list">
+            <h2>📝 我的错词本（滚动复习重点）</h2>
+            <div id="wrongWordsList"></div>
+            <button onclick="reviewWrongWords()">复习错词</button>
+            <button onclick="clearWrongWords()">清空错词本</button>
+            <button onclick="resetProgress()">重置进度统计</button>
+        </div>
+    </div>
+
+    <script>
+        // 1. 单词库：按周拆分，对应月度计划
+        const wordLibrary = {
+            week1: [
+                { word: "hospital", phonetic: "/ˈhɒspɪtl/", meaning: "医院", tip: "知识点：问路句型中常用，例：Where is the hospital?" },
+                { word: "turn left", phonetic: "/tɜːn left/", meaning: "左转", tip: "知识点：问路动作表达" },
+                { word: "by bus", phonetic: "/baɪ bʌs/", meaning: "乘公交", tip: "知识点：交通方式表达" },
+                { word: "cinema", phonetic: "/ˈsɪnəmə/", meaning: "电影院", tip: "知识点：地点类词汇" },
+                { word: "on foot", phonetic: "/ɒn fʊt/", meaning: "步行", tip: "知识点：交通方式表达" }
+            ],
+            week2: [
+                { word: "visit grandparents", phonetic: "/ˈvɪzɪt ˈgrændpeərənts/", meaning: "看望祖父母", tip: "知识点：周末计划表达" },
+                { word: "hobby", phonetic: "/ˈhɒbi/", meaning: "爱好", tip: "知识点：介绍爱好的核心词汇" },
+                { word: "read books", phonetic: "/riːd bʊks/", meaning: "看书", tip: "知识点：爱好类短语" },
+                { word: "see a film", phonetic: "/siː ə fɪlm/", meaning: "看电影", tip: "知识点：周末活动表达" },
+                { word: "play football", phonetic: "/pleɪ ˈfʊtbɔːl/", meaning: "踢足球", tip: "知识点：爱好类短语" }
+            ],
+            week3: [
+                { word: "pilot", phonetic: "/ˈpaɪlət/", meaning: "飞行员", tip: "知识点：职业类词汇" },
+                { word: "happy", phonetic: "/ˈhæpi/", meaning: "开心的", tip: "知识点：情绪描述词汇" },
+                { word: "doctor", phonetic: "/ˈdɒktə/", meaning: "医生", tip: "知识点：职业类词汇" },
+                { word: "sad", phonetic: "/sæd/", meaning: "难过的", tip: "知识点：情绪描述词汇" },
+                { word: "teacher", phonetic: "/ˈtiːtʃə/", meaning: "老师", tip: "知识点：职业类词汇" }
+            ],
+            week4: [
+                // 第4周自动混合前3周所有单词
+            ],
+            tempWrong: [] // 临时存储错词复习列表
+        };
+
+        // 2. 初始化核心变量（关键修复：单词列表只初始化一次）
+        let currentWeek = "week1"; // 默认第1周，可修改为week2/week3/week4
+        let currentWordIndex = 0;
+        let wrongWords = JSON.parse(localStorage.getItem("wrongWords")) || [];
+        let isDictationMode = false;
+        let currentWordList = []; // 固定当前复习的单词列表（不重复打乱）
+        
+        // 3. 进度统计变量
+        let progressData = JSON.parse(localStorage.getItem("progressData")) || {
+            totalAnswer: 0,
+            correctAnswer: 0,
+            masteredWords: new Set(),
+            totalWords: getTotalWordCount()
+        };
+
+        // 页面加载初始化（关键：只生成一次单词列表）
+        window.onload = function() {
+            updateWeekTip();
+            initCurrentWordList(); // 初始化单词列表（只执行一次）
+            showCurrentWord();
+            showWrongWordsList();
+            updateProgressStats();
+        };
+
+        // ========== 关键修复：初始化单词列表（只打乱一次） ==========
+        function initCurrentWordList() {
+            let words = [...wordLibrary[currentWeek]];
+            // 第2/3/4周加入错词
+            if (currentWeek !== "week1" && currentWeek !== "tempWrong") {
+                words = [...words, ...wrongWords];
+            }
+            // 第4周混合所有单词
+            if (currentWeek === "week4") {
+                words = [...wordLibrary.week1, ...wordLibrary.week2, ...wordLibrary.week3, ...wrongWords];
+            }
+            // 随机打乱（只打乱一次）
+            currentWordList = words.sort(() => Math.random() - 0.5);
+        }
+
+        // ========== 修复发音：显示单词和发音100%匹配 ==========
+        function playPronunciation() {
+            // 直接从固定列表中获取当前索引的单词（不重新生成列表）
+            if (currentWordIndex >= currentWordList.length) return;
+            
+            const currentWord = currentWordList[currentWordIndex];
+            const word = currentWord.word.replace(/\s+/g, '%20'); // 处理短语（空格转URL编码）
+            
+            // 有道发音API（稳定、发音统一，美式英语）
+            const audioUrl = `https://dict.youdao.com/dictvoice?type=2&audio=${word}`;
+            const audio = new Audio(audioUrl);
+            
+            // 播放失败提示
+            audio.onerror = function() {
+                alert("发音失败，请检查网络连接～");
+            };
+            
+            audio.play();
+        }
+
+        // ========== 听写功能（不变，基于固定列表） ==========
+        function startDictation() {
+            isDictationMode = true;
+            const wordTextEl = document.getElementById("wordText");
+            const phoneticTextEl = document.getElementById("phoneticText");
+            const answerInputEl = document.getElementById("answerInput");
+            
+            wordTextEl.innerText = "🎧 请听发音，输入单词拼写";
+            phoneticTextEl.innerText = "";
+            answerInputEl.placeholder = "请输入单词拼写（比如：hospital）";
+            
+            // 播放当前单词发音（和显示一致）
+            playPronunciation();
+        }
+
+        // ========== 进度统计功能（不变） ==========
+        function getTotalWordCount() {
+            let count = 0;
+            for (let week in wordLibrary) {
+                if (week !== "week4" && week !== "tempWrong") count += wordLibrary[week].length;
+            }
+            return count;
+        }
+
+        function updateProgressStats() {
+            const correctRate = progressData.totalAnswer === 0 
+                ? 0 
+                : Math.round((progressData.correctAnswer / progressData.totalAnswer) * 100);
+            const masteredCount = progressData.masteredWords.size;
+            const masterRate = Math.round((masteredCount / progressData.totalWords) * 100);
+
+            document.getElementById("totalAnswer").innerText = progressData.totalAnswer;
+            document.getElementById("correctRate").innerText = correctRate;
+            document.getElementById("masteredWords").innerText = `${masteredCount}/${progressData.totalWords}`;
+            document.getElementById("progressFill").style.width = `${masterRate}%`;
+
+            localStorage.setItem("progressData", JSON.stringify({
+                ...progressData,
+                masteredWords: Array.from(progressData.masteredWords)
+            }));
+        }
+
+        function resetProgress() {
+            if (confirm("确定重置所有进度统计吗？")) {
+                progressData = {
+                    totalAnswer: 0,
+                    correctAnswer: 0,
+                    masteredWords: new Set(),
+                    totalWords: getTotalWordCount()
+                };
+                localStorage.removeItem("progressData");
+                updateProgressStats();
+            }
+        }
+
+        // ========== 原有功能（基于固定列表修复） ==========
+        function updateWeekTip() {
+            let weekDesc = "";
+            if (currentWeek === "week1") weekDesc = "第1周（Unit1+2）新单词 + 前0天错词";
+            if (currentWeek === "week2") weekDesc = "第2周（Unit3+4）新单词 + 前2天错词";
+            if (currentWeek === "week3") weekDesc = "第3周（Unit5+6）新单词 + 前2天错词";
+            if (currentWeek === "week4") weekDesc = "第4周（全单元）混合单词 + 所有错词";
+            if (currentWeek === "tempWrong") weekDesc = "错词本专项复习";
+            document.getElementById("weekTip").innerText = `🌟 今日复习：${weekDesc}`;
+        }
+
+        // 显示当前单词（从固定列表获取）
+        function showCurrentWord() {
+            if (currentWordIndex >= currentWordList.length) {
+                document.getElementById("wordCard").innerHTML = "<h3>🎉 今日单词已复习完！重复刷错词本吧～</h3>";
+                return;
+            }
+
+            const currentWord = currentWordList[currentWordIndex];
+            const wordTextEl = document.getElementById("wordText");
+            const phoneticTextEl = document.getElementById("phoneticText");
+            const tipTextEl = document.getElementById("tipText");
+            const answerInputEl = document.getElementById("answerInput");
+
+            if (!isDictationMode) {
+                wordTextEl.innerText = currentWord.word;
+                phoneticTextEl.innerText = currentWord.phonetic;
+                answerInputEl.placeholder = "请输入单词的中文释义（比如：医院）";
+            } else {
+                wordTextEl.innerText = "🎧 请听发音，输入单词拼写";
+                phoneticTextEl.innerText = "";
+                answerInputEl.placeholder = "请输入单词拼写（比如：hospital）";
+            }
+            
+            tipTextEl.innerText = currentWord.tip;
+            answerInputEl.value = "";
+            document.getElementById("resultText").innerText = "";
+        }
+
+        // 核对答案（从固定列表获取单词）
+        function checkAnswer() {
+            if (currentWordIndex >= currentWordList.length) return;
+            
+            const currentWord = currentWordList[currentWordIndex];
+            const userAnswer = document.getElementById("answerInput").value.trim().toLowerCase();
+            const resultText = document.getElementById("resultText");
+
+            progressData.totalAnswer++;
+
+            let isCorrect = false;
+            if (isDictationMode) {
+                isCorrect = userAnswer === currentWord.word.toLowerCase();
+            } else {
+                isCorrect = userAnswer === currentWord.meaning;
+            }
+
+            if (isCorrect) {
+                resultText.innerText = isDictationMode 
+                    ? `✅ 拼写正确！${currentWord.word} —— ${currentWord.meaning}` 
+                    : `✅ 答对啦！继续下一个～`;
+                resultText.className = "result correct";
+                progressData.correctAnswer++;
+                progressData.masteredWords.add(currentWord.word);
+                isDictationMode = false;
+                // 切换到下一个单词（从固定列表获取）
+                setTimeout(() => {
+                    currentWordIndex++;
+                    showCurrentWord();
+                    updateProgressStats();
+                }, 1500);
+            } else {
+                resultText.innerText = isDictationMode
+                    ? `❌ 拼写错误！正确单词：${currentWord.word}（${currentWord.meaning}）`
+                    : `❌ 答错了！正确答案是：${currentWord.meaning}`;
+                resultText.className = "result incorrect";
+                addWrongWord(currentWord);
+                updateProgressStats();
+            }
+        }
+
+        // 标记错词（不变）
+        function addWrongWord(word) {
+            const targetWord = word || currentWordList[currentWordIndex];
+            const isExist = wrongWords.some(item => item.word === targetWord.word);
+            if (!isExist) {
+                wrongWords.push(targetWord);
+                localStorage.setItem("wrongWords", JSON.stringify(wrongWords));
+                showWrongWordsList();
+            }
+        }
+
+        // 显示错词本（不变）
+        function showWrongWordsList() {
+            const wrongListEl = document.getElementById("wrongWordsList");
+            if (wrongWords.length === 0) {
+                wrongListEl.innerText = "暂无错词，继续加油！";
+                return;
+            }
+            wrongListEl.innerHTML = "";
+            wrongWords.forEach((item, index) => {
+                const div = document.createElement("div");
+                div.className = "wrong-word";
+                div.innerText = `${index+1}. ${item.word} ${item.phonetic} —— ${item.meaning}`;
+                wrongListEl.appendChild(div);
+            });
+        }
+
+        // 复习错词（重新初始化错词列表）
+        function reviewWrongWords() {
+            if (wrongWords.length === 0) {
+                alert("错词本为空，先标记错词吧～");
+                return;
+            }
+            currentWeek = "tempWrong";
+            wordLibrary.tempWrong = [...wrongWords];
+            currentWordIndex = 0;
+            initCurrentWordList(); // 重新初始化错词列表（只打乱一次）
+            updateWeekTip();
+            showCurrentWord();
+        }
+
+        // 清空错词本（不变）
+        function clearWrongWords() {
+            if (confirm("确定清空错词本吗？")) {
+                wrongWords = [];
+                localStorage.removeItem("wrongWords");
+                // 如果正在复习错词，重新初始化列表
+                if (currentWeek === "tempWrong") {
+                    wordLibrary.tempWrong = [];
+                    currentWordList = [];
+                    currentWordIndex = 0;
+                    showCurrentWord();
+                }
+                showWrongWordsList();
+            }
+        }
+
+        // 初始化已掌握单词为Set（解决本地存储问题）
+        if (Array.isArray(progressData.masteredWords)) {
+            progressData.masteredWords = new Set(progressData.masteredWords);
+        }
+    </script>
+</body>
+</html>
